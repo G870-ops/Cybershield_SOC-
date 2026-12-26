@@ -60,7 +60,13 @@ export class PwaService {
     this.canInstallSignal.set(false);
   }
 
-  reloadForUpdate(): void {
+  async reloadForUpdate(): Promise<void> {
+    if (this.swUpdate?.isEnabled) {
+      try {
+        await this.swUpdate.activateUpdate();
+      } catch {
+      }
+    }
     if (typeof document !== 'undefined') {
       document.location.reload();
     }
