@@ -1,0 +1,44 @@
+import compression from 'compression';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import { corsOptions } from './config/cors.js';
+import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
+import { apiLimiter } from './middleware/rateLimit.middleware.js';
+import authRoutes from './routes/auth.routes.js';
+import cheatsheetsRoutes from './routes/cheatsheets.routes.js';
+import healthRoutes from './routes/health.routes.js';
+import leaderboardRoutes from './routes/leaderboard.routes.js';
+import matchesRoutes from './routes/matches.routes.js';
+
+export function createApp() {
+  const app = express();
+
+  app.set('trust proxy', 1);
+
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
+  app.use(compression());
+  app.use(cors(corsOptions));
+  app.use(express.json({ limit: '512kb' }));
+  app.use(express.urlencoded({ extended: false }));
+
+  app.use('/api', apiLimiter);
+
+  app.use('/api/health', healthRoutes);
+  app.use('/api/auth', authRoutes);
+  app.use('/api/matches', matchesRoutes);
+  app.use('/api/leaderboard', leaderboardRoutes);
+  app.use('/api/cheatsheets', cheatsheetsRoutes);
+
+  app.use('/api/{*splat}', notFoundHandler);
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
+
+export default createApp;

@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+
+# Environment variables
+.env
+.env.local
+server/.env
+server/.env.local
+*.env.*.local
+
+# Build outputs & Vercel
+.vercel/
+coverage/
+dist/
+client/dist/
+client/.angular/
+client/android/
+server/dist/
+
+# Local fallback data & logs
+server/.data/
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/

@@ -1,0 +1,12 @@
+{
+  "appId": "com.cybershield.soc",
+  "appName": "CyberShield SOC",
+  "webDir": "dist/cybershield-soc/browser",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

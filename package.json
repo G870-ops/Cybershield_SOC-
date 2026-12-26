@@ -1,0 +1,17 @@
+{
+  "name": "cybershield-soc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CyberShield SOC — Real-time educational cybersecurity defense game (Hybrid Website + PWA)",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -n API,HUD -c cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client start\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client start",
+    "build:client": "npm --prefix client run build",
+    "start:server": "npm --prefix server start"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
