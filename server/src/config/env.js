@@ -60,6 +60,7 @@ const smtpHost = isTestEnv ? '' : process.env.SMTP_HOST?.trim() || '';
 const smtpPort = Number(process.env.SMTP_PORT) || 465;
 const smtpUser = isTestEnv ? '' : process.env.SMTP_USER?.trim() || '';
 const smtpPass = isTestEnv ? '' : process.env.SMTP_PASS?.trim() || '';
+const resendApiKey = isTestEnv ? '' : process.env.RESEND_API_KEY?.trim() || '';
 const smtpFrom =
   process.env.SMTP_FROM?.trim() ||
   (gmailUser ? `CyberShield SOC <${gmailUser}>` : 'CyberShield SOC <no-reply@cybershield-soc.local>');
@@ -80,6 +81,7 @@ export const env = {
   smtpPort,
   smtpUser,
   smtpPass,
+  resendApiKey,
   smtpFrom,
   otpExpiresMinutes: Math.max(2, Math.min(30, Number(process.env.OTP_EXPIRES_MINUTES) || 10)),
   clientUrl: process.env.CLIENT_URL || 'http://localhost:4200',

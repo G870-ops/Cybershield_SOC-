@@ -65,13 +65,20 @@ async function issueChallenge({ purpose, email, callsign, userId = null, pending
     expiresAt,
   });
 
-  const { deliveryMode } = await sendOtpEmail({
-    toEmail: email,
-    callsign,
-    otp,
-    purpose,
-    expiresMinutes,
-  });
+  let deliveryMode;
+  try {
+    const result = await sendOtpEmail({
+      toEmail: email,
+      callsign,
+      otp,
+      purpose,
+      expiresMinutes,
+    });
+    deliveryMode = result.deliveryMode;
+  } catch (err) {
+    await deleteOtpChallengeRecord(challengeId).catch(() => {});
+    throw err;
+  }
 
   return {
     requiresOtp: true,

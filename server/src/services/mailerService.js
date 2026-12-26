@@ -2,45 +2,70 @@ import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 import { AppError } from '../middleware/error.middleware.js';
 
-let cachedTransporter = null;
+let cachedPrimaryTransporter = null;
+let cachedFallbackTransporter = null;
 const testOtpOutbox = new Map();
 
+const SMTP_TIMEOUT_OPTIONS = {
+  family: 4,
+  connectionTimeout: 7000,
+  greetingTimeout: 7000,
+  socketTimeout: 10000,
+};
+
 export function isEmailConfigured() {
+  const hasResend = Boolean(env.resendApiKey);
   const hasGmail = Boolean(env.gmailUser && env.gmailAppPassword);
   const hasCustomSmtp = Boolean(env.smtpHost && env.smtpUser && env.smtpPass);
-  return hasGmail || hasCustomSmtp;
+  return hasResend || hasGmail || hasCustomSmtp;
 }
 
-function getTransporter() {
-  if (cachedTransporter) {
-    return cachedTransporter;
-  }
-
+function getTransporters() {
   if (env.gmailUser && env.gmailAppPassword) {
-    cachedTransporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: env.gmailUser,
-        pass: env.gmailAppPassword,
-      },
-    });
-    return cachedTransporter;
+    if (!cachedPrimaryTransporter) {
+      cachedPrimaryTransporter = nodemailer.createTransport({
+        host: 'smtp.gmail.com',
+        port: 465,
+        secure: true,
+        ...SMTP_TIMEOUT_OPTIONS,
+        auth: {
+          user: env.gmailUser,
+          pass: env.gmailAppPassword,
+        },
+      });
+    }
+    if (!cachedFallbackTransporter) {
+      cachedFallbackTransporter = nodemailer.createTransport({
+        host: 'smtp.gmail.com',
+        port: 587,
+        secure: false,
+        ...SMTP_TIMEOUT_OPTIONS,
+        auth: {
+          user: env.gmailUser,
+          pass: env.gmailAppPassword,
+        },
+      });
+    }
+    return [cachedPrimaryTransporter, cachedFallbackTransporter];
   }
 
   if (env.smtpHost && env.smtpUser && env.smtpPass) {
-    cachedTransporter = nodemailer.createTransport({
-      host: env.smtpHost,
-      port: env.smtpPort,
-      secure: env.smtpPort === 465,
-      auth: {
-        user: env.smtpUser,
-        pass: env.smtpPass,
-      },
-    });
-    return cachedTransporter;
+    if (!cachedPrimaryTransporter) {
+      cachedPrimaryTransporter = nodemailer.createTransport({
+        host: env.smtpHost,
+        port: env.smtpPort,
+        secure: env.smtpPort === 465,
+        ...SMTP_TIMEOUT_OPTIONS,
+        auth: {
+          user: env.smtpUser,
+          pass: env.smtpPass,
+        },
+      });
+    }
+    return [cachedPrimaryTransporter];
   }
 
-  return null;
+  return [];
 }
 
 export function maskEmail(email = '') {
@@ -92,9 +117,9 @@ function getPurposeMeta(purpose) {
 export async function sendOtpEmail({ toEmail, callsign, otp, purpose, expiresMinutes }) {
   const cleanEmail = String(toEmail).trim().toLowerCase();
   const meta = getPurposeMeta(purpose);
-  const transporter = getTransporter();
+  const transporters = getTransporters();
 
-  if (!transporter) {
+  if (!env.resendApiKey && transporters.length === 0) {
     if (env.isProd) {
       throw new AppError(
         'Email OTP delivery is not configured on the server. Set GMAIL_USER and GMAIL_APP_PASSWORD.',
@@ -149,23 +174,61 @@ export async function sendOtpEmail({ toEmail, callsign, otp, purpose, expiresMin
     </div>
   `;
 
-  try {
-    await transporter.sendMail({
-      from: env.smtpFrom,
-      to: cleanEmail,
-      subject: meta.subject,
-      text: textBody,
-      html: htmlBody,
-    });
-    return { deliveryMode: 'smtp' };
-  } catch (err) {
-    console.error('[OTP Mailer] SMTP delivery failed:', err.message);
-    throw new AppError(
-      'Unable to send verification code to your email right now. Check SMTP/Gmail settings.',
-      502,
-      'EMAIL_DELIVERY_FAILED'
-    );
+  if (env.resendApiKey) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const resendRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: env.smtpFrom,
+          to: [cleanEmail],
+          subject: meta.subject,
+          text: textBody,
+          html: htmlBody,
+        }),
+        signal: controller.signal,
+      });
+      if (resendRes.ok) {
+        return { deliveryMode: 'https-resend' };
+      }
+      const errBody = await resendRes.text();
+      console.error('[OTP Mailer] Resend API delivery failed:', resendRes.status, errBody);
+    } catch (err) {
+      console.error('[OTP Mailer] Resend API request error:', err.message);
+    } finally {
+      clearTimeout(timer);
+    }
   }
+
+  let lastError = null;
+  for (const transporter of transporters) {
+    try {
+      await transporter.sendMail({
+        from: env.smtpFrom,
+        to: cleanEmail,
+        subject: meta.subject,
+        text: textBody,
+        html: htmlBody,
+      });
+      return { deliveryMode: 'smtp' };
+    } catch (err) {
+      lastError = err;
+      console.error('[OTP Mailer] SMTP delivery attempt failed:', err.message);
+    }
+  }
+
+  throw new AppError(
+    lastError
+      ? `Unable to send verification code right now (${lastError.code || 'SMTP timeout'}).`
+      : 'Unable to send verification code to your email right now.',
+    502,
+    'EMAIL_DELIVERY_FAILED'
+  );
 }
 
 function escapeHtml(str) {
