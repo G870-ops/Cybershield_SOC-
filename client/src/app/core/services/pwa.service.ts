@@ -46,6 +46,7 @@ export class PwaService {
         .pipe(filter((evt): evt is VersionReadyEvent => evt.type === 'VERSION_READY'))
         .subscribe(() => {
           this.updateAvailableSignal.set(true);
+          void this.reloadForUpdate();
         });
     }
   }
