@@ -14,10 +14,11 @@ const SMTP_TIMEOUT_OPTIONS = {
 };
 
 export function isEmailConfigured() {
+  const hasBrevo = Boolean(env.brevoApiKey);
   const hasResend = Boolean(env.resendApiKey);
   const hasGmail = Boolean(env.gmailUser && env.gmailAppPassword);
   const hasCustomSmtp = Boolean(env.smtpHost && env.smtpUser && env.smtpPass);
-  return hasResend || hasGmail || hasCustomSmtp;
+  return hasBrevo || hasResend || hasGmail || hasCustomSmtp;
 }
 
 function getTransporters() {
@@ -119,7 +120,7 @@ export async function sendOtpEmail({ toEmail, callsign, otp, purpose, expiresMin
   const meta = getPurposeMeta(purpose);
   const transporters = getTransporters();
 
-  if (!env.resendApiKey && transporters.length === 0) {
+  if (!env.brevoApiKey && !env.resendApiKey && transporters.length === 0) {
     if (env.isProd) {
       throw new AppError(
         'Email OTP delivery is not configured on the server. Set GMAIL_USER and GMAIL_APP_PASSWORD.',
@@ -173,6 +174,40 @@ export async function sendOtpEmail({ toEmail, callsign, otp, purpose, expiresMin
       </p>
     </div>
   `;
+
+  if (env.brevoApiKey) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const fromMatch = env.smtpFrom.match(/^(.*)<([^>]+)>$/);
+      const senderEmail = fromMatch ? fromMatch[2].trim() : env.gmailUser || env.smtpFrom;
+      const senderName = fromMatch ? fromMatch[1].trim() || 'CyberShield SOC' : 'CyberShield SOC';
+      const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': env.brevoApiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email: cleanEmail, name: callsign || 'Analyst' }],
+          subject: meta.subject,
+          textContent: textBody,
+          htmlContent: htmlBody,
+        }),
+        signal: controller.signal,
+      });
+      if (brevoRes.ok) {
+        return { deliveryMode: 'https-brevo' };
+      }
+      const errBody = await brevoRes.text();
+      console.error('[OTP Mailer] Brevo API delivery failed:', brevoRes.status, errBody);
+    } catch (err) {
+      console.error('[OTP Mailer] Brevo API request error:', err.message);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   if (env.resendApiKey) {
     const controller = new AbortController();
