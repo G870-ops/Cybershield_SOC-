@@ -28,6 +28,14 @@ export function createApp() {
 
   app.use('/api', apiLimiter);
 
+  app.get('/', (_req, res) => {
+    res.json({
+      success: true,
+      service: 'cybershield-soc-api',
+      health: '/api/health',
+    });
+  });
+
   app.use('/api/health', healthRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/matches', matchesRoutes);

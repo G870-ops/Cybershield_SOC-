@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  apiBaseUrl: '/api',
-  socketUrl: '',
+  apiBaseUrl: 'https://cybershield-soc-mdug.onrender.com/api',
+  socketUrl: 'https://cybershield-soc-mdug.onrender.com',
 };

@@ -28,7 +28,7 @@ function parseAllowedOrigins() {
   const raw =
     process.env.CORS_ALLOWED_ORIGINS ||
     process.env.CLIENT_URL ||
-    'http://localhost:4200,http://localhost:8100,capacitor://localhost,https://localhost';
+    'http://localhost:4200,http://localhost:8100,capacitor://localhost,https://localhost,https://cybershield-soc-seven.vercel.app,https://*.vercel.app';
 
   return raw
     .split(',')
