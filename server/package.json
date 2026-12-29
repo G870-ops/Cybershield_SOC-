@@ -6,7 +6,7 @@
   "description": "Authoritative Express + Socket.IO + Gemini AI backend for CyberShield SOC",
   "main": "src/server.js",
   "engines": {
-    "node": ">=20.19.0"
+    "node": "22.x"
   },
   "scripts": {
     "start": "node src/server.js",
