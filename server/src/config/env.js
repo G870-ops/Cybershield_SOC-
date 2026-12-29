@@ -25,15 +25,22 @@ function resolveJwtSecret() {
 }
 
 function parseAllowedOrigins() {
-  const raw =
-    process.env.CORS_ALLOWED_ORIGINS ||
-    process.env.CLIENT_URL ||
-    'http://localhost:4200,http://localhost:8100,capacitor://localhost,https://localhost,https://cybershield-soc-seven.vercel.app,https://*.vercel.app';
-
-  return raw
+  const defaults = [
+    'http://localhost:4200',
+    'http://localhost:8100',
+    'capacitor://localhost',
+    'https://localhost',
+    'https://cybershield-soc-seven.vercel.app',
+    'https://*.vercel.app',
+  ];
+  const configured = [process.env.CORS_ALLOWED_ORIGINS, process.env.CLIENT_URL]
+    .filter(Boolean)
+    .join(',')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+
+  return [...new Set([...defaults, ...configured])];
 }
 
 const isTestEnv = nodeEnv === 'test' && process.env.TEST_USE_EXTERNAL !== 'true';
