@@ -32,7 +32,7 @@ export function createApp({ beforeRoutes } = {}) {
 
   app.use('/api', apiLimiter);
 
-  app.get('/', (_req, res) => {
+  app.get(['/', '/api'], (_req, res) => {
     res.json({
       success: true,
       service: 'cybershield-soc-api',
