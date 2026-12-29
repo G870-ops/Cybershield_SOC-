@@ -32,7 +32,7 @@
     {
       "name": "cheatsheets-offline",
       "urls": [
-        "https://cybershield-soc-mdug.onrender.com/api/cheatsheets",
+        "https://cybershield-soc-api.vercel.app/api/cheatsheets",
         "/data/cheatsheets.json"
       ],
       "cacheConfig": {
@@ -45,7 +45,7 @@
     {
       "name": "leaderboard-cache",
       "urls": [
-        "https://cybershield-soc-mdug.onrender.com/api/leaderboard**"
+        "https://cybershield-soc-api.vercel.app/api/leaderboard**"
       ],
       "cacheConfig": {
         "maxSize": 5,
