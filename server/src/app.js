@@ -11,7 +11,7 @@ import healthRoutes from './routes/health.routes.js';
 import leaderboardRoutes from './routes/leaderboard.routes.js';
 import matchesRoutes from './routes/matches.routes.js';
 
-export function createApp() {
+export function createApp({ beforeRoutes } = {}) {
   const app = express();
 
   app.set('trust proxy', 1);
@@ -25,6 +25,10 @@ export function createApp() {
   app.use(cors(corsOptions));
   app.use(express.json({ limit: '512kb' }));
   app.use(express.urlencoded({ extended: false }));
+
+  if (typeof beforeRoutes === 'function') {
+    app.use(beforeRoutes);
+  }
 
   app.use('/api', apiLimiter);
 

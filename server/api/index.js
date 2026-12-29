@@ -1,20 +1,23 @@
 import { connectDatabase } from '../src/config/database.js';
 import createApp from '../src/app.js';
 
-const app = createApp();
 let dbConnectPromise = null;
 
-async function ensureDatabaseConnected() {
-  if (!dbConnectPromise) {
-    dbConnectPromise = connectDatabase().catch((err) => {
-      dbConnectPromise = null;
-      throw err;
-    });
+async function ensureDatabaseConnected(_req, _res, next) {
+  try {
+    if (!dbConnectPromise) {
+      dbConnectPromise = connectDatabase().catch((err) => {
+        dbConnectPromise = null;
+        throw err;
+      });
+    }
+    await dbConnectPromise;
+    next();
+  } catch (err) {
+    next(err);
   }
-  return dbConnectPromise;
 }
 
-export default async function handler(req, res) {
-  await ensureDatabaseConnected();
-  return app(req, res);
-}
+const app = createApp({ beforeRoutes: ensureDatabaseConnected });
+
+export default app;
