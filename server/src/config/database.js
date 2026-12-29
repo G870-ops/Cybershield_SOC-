@@ -12,6 +12,10 @@ export function getDatabaseMode() {
 }
 
 export async function connectDatabase() {
+  if (isMongoConnected()) {
+    databaseMode = 'mongodb';
+    return { connected: true, mode: databaseMode };
+  }
   if (!env.mongoUri) {
     if (env.isProd) {
       throw new Error('MONGODB_URI is required in production mode.');
