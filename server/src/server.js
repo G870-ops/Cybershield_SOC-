@@ -45,6 +45,27 @@ export async function startServer(port = env.port) {
   return { app, httpServer, io, port: activePort };
 }
 
+let serverlessDbPromise = null;
+
+async function ensureServerlessDatabase(_req, _res, next) {
+  try {
+    if (!serverlessDbPromise) {
+      serverlessDbPromise = connectDatabase().catch((err) => {
+        serverlessDbPromise = null;
+        throw err;
+      });
+    }
+    await serverlessDbPromise;
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+const serverlessApp = createApp({ beforeRoutes: ensureServerlessDatabase });
+
+export default serverlessApp;
+
 const isEntrypoint =
   process.argv[1] &&
   pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
