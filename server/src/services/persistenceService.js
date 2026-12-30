@@ -6,6 +6,7 @@ import { isMongoConnected } from '../config/database.js';
 import { env } from '../config/env.js';
 import { AppError } from '../middleware/error.middleware.js';
 import MatchHistory, { ATTACK_TYPES } from '../models/MatchHistory.js';
+import ActiveGameSession from '../models/ActiveGameSession.js';
 import OtpChallenge from '../models/OtpChallenge.js';
 import User, { AVATAR_CODES, calculateRankFromXp } from '../models/User.js';
 import { evaluateNewBadges } from './badgeService.js';
@@ -853,4 +854,84 @@ export async function deleteOtpChallengeRecord(challengeId) {
   const store = await loadDevStore();
   store.otpChallenges = (store.otpChallenges || []).filter((c) => c.challengeId !== challengeId);
   await saveDevStore();
+}
+
+export async function saveActiveGameSession({ matchCode, userId, mode, status, state }) {
+  const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  const cleanCode = String(matchCode).trim().toUpperCase();
+  const cleanUserId = String(userId);
+
+  if (isMongoConnected()) {
+    await ActiveGameSession.findOneAndUpdate(
+      { matchCode: cleanCode },
+      {
+        $set: {
+          matchCode: cleanCode,
+          userId: cleanUserId,
+          mode,
+          status,
+          state,
+          expiresAt,
+        },
+      },
+      { upsert: true, new: true }
+    );
+    return;
+  }
+
+  const store = await loadDevStore();
+  if (!Array.isArray(store.activeSessions)) {
+    store.activeSessions = [];
+  }
+  store.activeSessions = store.activeSessions.filter((s) => s.matchCode !== cleanCode);
+  store.activeSessions.push({
+    matchCode: cleanCode,
+    userId: cleanUserId,
+    mode,
+    status,
+    state,
+    expiresAt: expiresAt.toISOString(),
+  });
+  await saveDevStore();
+}
+
+export async function findActiveGameSessionByCode(matchCode) {
+  const cleanCode = String(matchCode || '').trim().toUpperCase();
+  if (!cleanCode) return null;
+
+  if (isMongoConnected()) {
+    return ActiveGameSession.findOne({ matchCode: cleanCode }).lean();
+  }
+
+  const store = await loadDevStore();
+  return (store.activeSessions || []).find((s) => s.matchCode === cleanCode) || null;
+}
+
+export async function findActiveGameSessionByUser(userId) {
+  const cleanUserId = String(userId || '');
+  if (!cleanUserId) return null;
+
+  if (isMongoConnected()) {
+    return ActiveGameSession.findOne({ userId: cleanUserId }).sort({ updatedAt: -1 }).lean();
+  }
+
+  const store = await loadDevStore();
+  const matches = (store.activeSessions || []).filter((s) => s.userId === cleanUserId);
+  return matches.length > 0 ? matches[matches.length - 1] : null;
+}
+
+export async function deleteActiveGameSessionByCode(matchCode) {
+  const cleanCode = String(matchCode || '').trim().toUpperCase();
+  if (!cleanCode) return;
+
+  if (isMongoConnected()) {
+    await ActiveGameSession.deleteOne({ matchCode: cleanCode });
+    return;
+  }
+
+  const store = await loadDevStore();
+  if (Array.isArray(store.activeSessions)) {
+    store.activeSessions = store.activeSessions.filter((s) => s.matchCode !== cleanCode);
+    await saveDevStore();
+  }
 }

@@ -120,7 +120,26 @@ export class SocketService {
       if (sock.connected) {
         send();
       } else {
-        sock.once('connect', send);
+        const timer = setTimeout(() => {
+          sock.off('connect', onConnect);
+          sock.off('connect_error', onError);
+          reject(new Error('Real-time WebSocket connection is unavailable on this server'));
+        }, 4000);
+
+        const onConnect = () => {
+          clearTimeout(timer);
+          sock.off('connect_error', onError);
+          send();
+        };
+
+        const onError = () => {
+          clearTimeout(timer);
+          sock.off('connect', onConnect);
+          reject(new Error('Real-time WebSocket connection is unavailable on this server'));
+        };
+
+        sock.once('connect', onConnect);
+        sock.once('connect_error', onError);
       }
     });
   }

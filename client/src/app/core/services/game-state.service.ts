@@ -1,5 +1,7 @@
+import { HttpClient } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import {
   ActiveWave,
   AttackType,
@@ -12,11 +14,19 @@ import {
 } from '../models/game.model';
 import { AuthService } from './auth.service';
 import { ActiveSessionSnapshot } from './api.service';
+import { BackendConfigService } from './backend-config.service';
 import { SocketService } from './socket.service';
 import { SoundService } from './sound.service';
 
+interface RestEnvelope<T> {
+  success: boolean;
+  data: T;
+}
+
 @Service()
 export class GameStateService {
+  private readonly http = inject(HttpClient);
+  private readonly backend = inject(BackendConfigService);
   private readonly socket = inject(SocketService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -32,8 +42,10 @@ export class GameStateService {
   private readonly timeLeftMsSignal = signal<number | null>(null);
   private readonly busySignal = signal<boolean>(false);
   private readonly errorSignal = signal<string | null>(null);
+  private readonly restSessionSignal = signal<boolean>(false);
 
   private countdownTimer: ReturnType<typeof setInterval> | null = null;
+  private restAdvanceTimer: ReturnType<typeof setTimeout> | null = null;
   private listenersBound = false;
 
   readonly room = this.roomSignal.asReadonly();
@@ -89,6 +101,41 @@ export class GameStateService {
     this.busySignal.set(true);
     this.errorSignal.set(null);
     this.resetWaveSignals();
+
+    if (mode !== 'squad' && !this.socket.connected()) {
+      try {
+        const res = await firstValueFrom(
+          this.http.post<RestEnvelope<{ room: RoomState; wave: ActiveWave }>>(
+            `${this.backend.apiBaseUrl()}/matches/session/start`,
+            { mode, difficulty, focusVector }
+          )
+        );
+        this.restSessionSignal.set(true);
+        this.roomSignal.set(res.data.room);
+        this.chatMessagesSignal.set(res.data.room.chatMessages || []);
+        this.sound.playIncoming();
+        this.applyIncomingWave(res.data.wave);
+        if (autoLaunch) {
+          void this.router.navigate(['/arena']);
+        }
+        return res.data.room;
+      } catch (err) {
+        this.errorSignal.set(this.extractHttpError(err, 'Unable to start defense session'));
+        return null;
+      } finally {
+        this.busySignal.set(false);
+      }
+    }
+
+    if (mode === 'squad' && !this.socket.connected()) {
+      this.busySignal.set(false);
+      this.errorSignal.set(
+        'Squad Co-Op requires a live WebSocket server. Solo Ops and Zen Practice work without WebSockets.'
+      );
+      return null;
+    }
+
+    this.restSessionSignal.set(false);
 
     try {
       const ack = await this.socket.emitAck<{ ok: boolean; room: RoomState }>('room:create', {
@@ -186,6 +233,38 @@ export class GameStateService {
 
     this.busySignal.set(true);
     this.errorSignal.set(null);
+
+    if (this.restSessionSignal()) {
+      try {
+        const res = await firstValueFrom(
+          this.http.post<
+            RestEnvelope<{
+              room: RoomState;
+              resolution: WaveResolvedPayload;
+              match: MatchRecord | null;
+            }>
+          >(`${this.backend.apiBaseUrl()}/matches/session/${room.matchCode}/submit`, {
+            actionId,
+          })
+        );
+        this.roomSignal.set(res.data.room);
+        this.handleWaveResolved(res.data.resolution);
+        if (res.data.match) {
+          this.handleMatchEnded(res.data.match);
+        } else if (res.data.resolution.autoAdvanceMs) {
+          this.clearRestAdvanceTimer();
+          this.restAdvanceTimer = setTimeout(() => {
+            void this.advanceWave();
+          }, res.data.resolution.autoAdvanceMs);
+        }
+      } catch (err) {
+        this.errorSignal.set(this.extractHttpError(err, 'Mitigation submission failed'));
+      } finally {
+        this.busySignal.set(false);
+      }
+      return;
+    }
+
     try {
       await this.socket.emitAck('wave:submit', {
         matchCode: room.matchCode,
@@ -202,7 +281,30 @@ export class GameStateService {
   async advanceWave(): Promise<void> {
     const room = this.roomSignal();
     if (!room) return;
+    this.clearRestAdvanceTimer();
     this.busySignal.set(true);
+
+    if (this.restSessionSignal()) {
+      try {
+        const res = await firstValueFrom(
+          this.http.post<RestEnvelope<{ room: RoomState; wave: ActiveWave | null }>>(
+            `${this.backend.apiBaseUrl()}/matches/session/${room.matchCode}/advance`,
+            {}
+          )
+        );
+        this.roomSignal.set(res.data.room);
+        if (res.data.wave) {
+          this.sound.playIncoming();
+          this.applyIncomingWave(res.data.wave);
+        }
+      } catch (err) {
+        this.errorSignal.set(this.extractHttpError(err, 'Unable to advance wave'));
+      } finally {
+        this.busySignal.set(false);
+      }
+      return;
+    }
+
     try {
       await this.socket.emitAck('wave:advance', { matchCode: room.matchCode });
     } catch (err) {
@@ -216,6 +318,22 @@ export class GameStateService {
     const room = this.roomSignal();
     const wave = this.activeWaveSignal();
     if (!room || !wave) return;
+
+    if (this.restSessionSignal()) {
+      try {
+        const res = await firstValueFrom(
+          this.http.post<RestEnvelope<{ hint: string }>>(
+            `${this.backend.apiBaseUrl()}/matches/session/${room.matchCode}/hint`,
+            { waveNumber: wave.waveNumber }
+          )
+        );
+        this.hintSignal.set(res.data.hint);
+      } catch (err) {
+        this.errorSignal.set(this.extractHttpError(err, 'Hint unavailable'));
+      }
+      return;
+    }
+
     try {
       const ack = await this.socket.emitAck<{ ok: boolean; hint: string }>('wave:hint', {
         matchCode: room.matchCode,
@@ -246,7 +364,27 @@ export class GameStateService {
       void this.router.navigate(['/lobby']);
       return;
     }
+    this.clearRestAdvanceTimer();
     this.busySignal.set(true);
+
+    if (this.restSessionSignal()) {
+      try {
+        const res = await firstValueFrom(
+          this.http.post<RestEnvelope<{ match: MatchRecord }>>(
+            `${this.backend.apiBaseUrl()}/matches/session/${room.matchCode}/abort`,
+            {}
+          )
+        );
+        this.handleMatchEnded(res.data.match);
+      } catch {
+        this.clearSession();
+        void this.router.navigate(['/lobby']);
+      } finally {
+        this.busySignal.set(false);
+      }
+      return;
+    }
+
     try {
       await this.socket.emitAck('match:abort', { matchCode: room.matchCode });
     } catch {
@@ -259,7 +397,7 @@ export class GameStateService {
 
   async leaveLobby(): Promise<void> {
     const room = this.roomSignal();
-    if (room) {
+    if (room && !this.restSessionSignal()) {
       try {
         await this.socket.emitAck('room:leave', { matchCode: room.matchCode });
       } catch {
@@ -271,6 +409,7 @@ export class GameStateService {
 
   rehydrateFromSnapshot(snapshot: ActiveSessionSnapshot): void {
     this.init();
+    this.restSessionSignal.set(!this.socket.connected() && snapshot.room.mode !== 'squad');
     this.roomSignal.set(snapshot.room);
     this.chatMessagesSignal.set(snapshot.chatMessages || snapshot.room.chatMessages || []);
     if (snapshot.waveHistory) {
@@ -293,11 +432,58 @@ export class GameStateService {
 
   private resetWaveSignals(): void {
     this.stopCountdown();
+    this.clearRestAdvanceTimer();
     this.activeWaveSignal.set(null);
     this.lastWaveResultSignal.set(null);
     this.waveHistorySignal.set([]);
     this.hintSignal.set(null);
     this.chatMessagesSignal.set([]);
+  }
+
+  private handleWaveResolved(payload: WaveResolvedPayload): void {
+    this.stopCountdown();
+    if (payload.isCorrect) {
+      this.sound.playContained();
+    } else {
+      this.sound.playMissed();
+    }
+    this.lastWaveResultSignal.set(payload);
+    this.waveHistorySignal.update((prev) =>
+      prev.some((item) => item.waveNumber === payload.waveNumber) ? prev : [...prev, payload]
+    );
+    this.activeWaveSignal.set(null);
+  }
+
+  private handleMatchEnded(summary: MatchRecord): void {
+    this.stopCountdown();
+    this.clearRestAdvanceTimer();
+    this.activeWaveSignal.set(null);
+    if (summary.persisted === false) {
+      this.clearSession();
+      void this.router.navigate(['/lobby']);
+      return;
+    }
+
+    if (summary.outcome === 'victory') {
+      this.sound.playVictory();
+    }
+    this.latestMatchSignal.set(summary);
+    void this.auth.refreshProfile();
+    const targetId = summary.matchId || summary.matchCode;
+    this.roomSignal.set(null);
+    void this.router.navigate(['/debrief', targetId]);
+  }
+
+  private clearRestAdvanceTimer(): void {
+    if (this.restAdvanceTimer) {
+      clearTimeout(this.restAdvanceTimer);
+      this.restAdvanceTimer = null;
+    }
+  }
+
+  private extractHttpError(err: unknown, fallback: string): string {
+    const httpErr = err as { error?: { error?: { message?: string }; message?: string }; message?: string };
+    return httpErr?.error?.error?.message || httpErr?.error?.message || httpErr?.message || fallback;
   }
 
   private bindSocketListeners(): void {
@@ -329,17 +515,7 @@ export class GameStateService {
     });
 
     this.socket.on<WaveResolvedPayload>('wave:resolved', (payload) => {
-      this.stopCountdown();
-      if (payload.isCorrect) {
-        this.sound.playContained();
-      } else {
-        this.sound.playMissed();
-      }
-      this.lastWaveResultSignal.set(payload);
-      this.waveHistorySignal.update((prev) =>
-        prev.some((item) => item.waveNumber === payload.waveNumber) ? prev : [...prev, payload]
-      );
-      this.activeWaveSignal.set(null);
+      this.handleWaveResolved(payload);
     });
 
     this.socket.on<{ waveNumber: number; hint: string }>('wave:hint_response', (payload) => {
@@ -351,22 +527,7 @@ export class GameStateService {
     });
 
     this.socket.on<MatchRecord>('match:ended', (summary) => {
-      this.stopCountdown();
-      this.activeWaveSignal.set(null);
-      if (summary.persisted === false) {
-        this.clearSession();
-        void this.router.navigate(['/lobby']);
-        return;
-      }
-
-      if (summary.outcome === 'victory') {
-        this.sound.playVictory();
-      }
-      this.latestMatchSignal.set(summary);
-      void this.auth.refreshProfile();
-      const targetId = summary.matchId || summary.matchCode;
-      this.roomSignal.set(null);
-      void this.router.navigate(['/debrief', targetId]);
+      this.handleMatchEnded(summary);
     });
 
     this.socket.on<{ message: string }>('room:error', (err) => {
@@ -393,6 +554,9 @@ export class GameStateService {
       this.timeLeftMsSignal.set(remaining);
       if (remaining <= 0) {
         this.stopCountdown();
+        if (this.restSessionSignal()) {
+          void this.submitMitigation('__TIMEOUT__');
+        }
       }
     };
 

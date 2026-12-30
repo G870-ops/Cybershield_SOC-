@@ -414,10 +414,10 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
                   </button>
                   <span
                     class="inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-[11px]"
-                    [class]="socket.connected() ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-300'"
+                    [class]="socket.connected() ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-sky-500/30 bg-sky-500/10 text-sky-300'"
                   >
-                    <span class="h-1.5 w-1.5 rounded-full" [class]="socket.connected() ? 'glow-dot-emerald bg-emerald-400' : 'bg-amber-400'"></span>
-                    {{ socket.connected() ? 'Socket Connected' : 'Connecting' }}
+                    <span class="h-1.5 w-1.5 rounded-full" [class]="socket.connected() ? 'glow-dot-emerald bg-emerald-400' : 'bg-sky-400'"></span>
+                    {{ socket.connected() ? 'Socket Connected' : 'REST Mode Ready' }}
                   </span>
                 </div>
               </div>

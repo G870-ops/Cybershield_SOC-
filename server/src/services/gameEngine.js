@@ -7,7 +7,13 @@ import {
 } from '../models/MatchHistory.js';
 import { SOC_NODE_METADATA } from './curatedIncidents.js';
 import { generateAfterActionSummary, generateSocWave } from './geminiService.js';
-import { recordCompletedMatch } from './persistenceService.js';
+import {
+  deleteActiveGameSessionByCode,
+  findActiveGameSessionByCode,
+  findActiveGameSessionByUser,
+  recordCompletedMatch,
+  saveActiveGameSession,
+} from './persistenceService.js';
 
 export const MODE_CONFIG = {
   solo: {
@@ -401,6 +407,14 @@ export class SocGameEngine {
       throw new Error('This threat wave has already been resolved');
     }
 
+    if (actionId === '__TIMEOUT__' || (room.currentWave.deadlineAt && Date.now() > room.currentWave.deadlineAt)) {
+      return this.resolveCurrentWave(room, {
+        userId: null,
+        selectedActionId: null,
+        timedOut: true,
+      });
+    }
+
     const validOption = room.currentWave.options.find((opt) => opt.id === actionId);
     if (!validOption) {
       throw new Error('Selected defense action is not valid for this incident');
@@ -746,6 +760,9 @@ export class SocGameEngine {
       afterActionSummary,
     };
 
+    room.lastEndedMatch = endedPayload;
+    await deleteActiveGameSessionByCode(room.matchCode).catch(() => {});
+
     this.emit(room.matchCode, 'room:state', this.sanitizeRoomState(room));
     this.emit(room.matchCode, 'match:ended', endedPayload);
 
@@ -813,6 +830,105 @@ export class SocGameEngine {
       throw new Error(`Mission room ${code} not found`);
     }
     return room;
+  }
+
+  exportRoomState(room) {
+    return {
+      matchCode: room.matchCode,
+      mode: room.mode,
+      difficulty: room.difficulty,
+      focusVector: room.focusVector,
+      status: room.status,
+      hostUserId: room.hostUserId,
+      totalWaves: room.totalWaves,
+      wavesCleared: room.wavesCleared,
+      currentWaveIndex: room.currentWaveIndex,
+      nodeHealth: { ...room.nodeHealth },
+      globalIntegrity: room.globalIntegrity,
+      players: [...room.players.entries()],
+      usedIncidentIds: [...room.usedIncidentIds],
+      waveLogs: room.waveLogs,
+      aiSourcesUsed: [...room.aiSourcesUsed],
+      currentWave: room.currentWave,
+      startedAt: room.startedAt,
+      chatMessages: room.chatMessages,
+      hintsUsed: room.hintsUsed,
+      createdAt: room.createdAt,
+    };
+  }
+
+  importRoomState(snapshot) {
+    const room = {
+      matchCode: snapshot.matchCode,
+      mode: snapshot.mode,
+      difficulty: snapshot.difficulty,
+      focusVector: snapshot.focusVector || null,
+      status: snapshot.status,
+      hostUserId: snapshot.hostUserId,
+      totalWaves: snapshot.totalWaves,
+      wavesCleared: snapshot.wavesCleared || 0,
+      currentWaveIndex: snapshot.currentWaveIndex || 0,
+      nodeHealth: { ...snapshot.nodeHealth },
+      globalIntegrity: snapshot.globalIntegrity,
+      players: new Map(snapshot.players || []),
+      usedIncidentIds: new Set(snapshot.usedIncidentIds || []),
+      waveLogs: snapshot.waveLogs || [],
+      aiSourcesUsed: new Set(snapshot.aiSourcesUsed || []),
+      currentWave: snapshot.currentWave || null,
+      resolvingWave: false,
+      waveTimer: null,
+      advanceTimer: null,
+      cleanupTimer: null,
+      startedAt: snapshot.startedAt || null,
+      chatMessages: snapshot.chatMessages || [],
+      hintsUsed: snapshot.hintsUsed || 0,
+      createdAt: snapshot.createdAt || Date.now(),
+      lastEndedMatch: null,
+    };
+    this.rooms.set(room.matchCode, room);
+    if (room.status !== 'completed') {
+      for (const uid of room.players.keys()) {
+        this.userActiveRoom.set(String(uid), room.matchCode);
+      }
+    }
+    return room;
+  }
+
+  async persistRoom(room) {
+    if (!room || room.mode === 'squad' || room.status === 'completed') {
+      return;
+    }
+    await saveActiveGameSession({
+      matchCode: room.matchCode,
+      userId: room.hostUserId,
+      mode: room.mode,
+      status: room.status,
+      state: this.exportRoomState(room),
+    });
+  }
+
+  async ensureRoomLoaded(matchCode) {
+    const code = String(matchCode || '').trim().toUpperCase();
+    if (this.rooms.has(code)) {
+      return this.rooms.get(code);
+    }
+    const stored = await findActiveGameSessionByCode(code);
+    if (!stored?.state) {
+      throw new Error(`Mission room ${code} not found`);
+    }
+    return this.importRoomState(stored.state);
+  }
+
+  async ensureUserSessionLoaded(userId) {
+    const uid = String(userId);
+    const activeCode = this.userActiveRoom.get(uid);
+    if (activeCode && this.rooms.has(activeCode)) {
+      return;
+    }
+    const stored = await findActiveGameSessionByUser(uid);
+    if (stored?.state && stored.status !== 'completed') {
+      this.importRoomState(stored.state);
+    }
   }
 
   serializePlayers(room) {
