@@ -17,7 +17,7 @@ interface DeveloperLink {
   selector: 'app-about',
   imports: [RouterLink, Tilt3dDirective],
   template: `
-    <div class="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div class="font-mono text-[11px] font-semibold uppercase tracking-wider text-sky-400">
@@ -44,8 +44,8 @@ interface DeveloperLink {
         [tiltIntensity]="4"
         class="panel panel-3d rounded-2xl border-sky-500/30 p-6 sm:p-8"
       >
-        <div class="grid gap-8 lg:grid-cols-12 lg:items-center">
-          <div class="space-y-5 lg:col-span-5">
+        <div class="grid gap-6 sm:gap-8 lg:grid-cols-12 lg:items-center">
+          <div class="min-w-0 space-y-5 lg:col-span-5">
             <div class="flex items-center gap-4">
               <div
                 class="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-sky-400/55 bg-[#090d16] shadow-[0_0_28px_-4px_rgba(56,189,248,0.65)]"
@@ -90,7 +90,7 @@ interface DeveloperLink {
             </div>
           </div>
 
-          <div class="grid gap-3 sm:grid-cols-2 lg:col-span-7">
+          <div class="grid min-w-0 gap-3 sm:grid-cols-2 lg:col-span-7">
             @for (item of developerLinks; track item.label) {
               <a
                 appTilt3d

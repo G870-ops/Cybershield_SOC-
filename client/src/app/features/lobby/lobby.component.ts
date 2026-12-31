@@ -20,7 +20,7 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
   selector: 'app-lobby',
   imports: [ReactiveFormsModule, RouterLink, DatePipe, Tilt3dDirective],
   template: `
-    <div class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl space-y-5 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       @if (gameState.error()) {
         <div
           role="alert"
@@ -37,8 +37,8 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
         </div>
       }
 
-      <div class="grid gap-6 lg:grid-cols-12">
-        <aside class="space-y-5 lg:col-span-4">
+      <div class="grid gap-5 sm:gap-6 lg:grid-cols-12">
+        <aside class="min-w-0 space-y-5 lg:col-span-4">
           @if (auth.user(); as user) {
             <div appTilt3d [tiltIntensity]="4" class="panel panel-3d rounded-lg p-5 space-y-4">
               <div class="flex items-start justify-between gap-3">
@@ -488,7 +488,7 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
                   type="button"
                   [disabled]="gameState.busy()"
                   (click)="launchMission()"
-                  class="btn-glow-primary rounded-md px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
+                  class="btn-glow-primary w-full rounded-md px-5 py-2.5 text-center text-sm font-semibold disabled:opacity-50 sm:w-auto"
                 >
                   @if (gameState.busy()) {
                     Initializing...
@@ -500,7 +500,7 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
                 </button>
                 <a
                   routerLink="/cheatsheets"
-                  class="rounded-md border border-slate-700 bg-transparent px-4 py-2.5 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white"
+                  class="w-full rounded-md border border-slate-700 bg-transparent px-4 py-2.5 text-center text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white sm:w-auto"
                 >
                   Open Field Manual
                 </a>
@@ -524,18 +524,18 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
                 </button>
               </div>
 
-              <form [formGroup]="joinForm" (ngSubmit)="joinByCode()" class="flex flex-wrap gap-2.5">
+              <form [formGroup]="joinForm" (ngSubmit)="joinByCode()" class="flex flex-col gap-2.5 sm:flex-row">
                 <input
                   type="text"
                   formControlName="matchCode"
                   maxlength="8"
                   placeholder="Room code (e.g. SHD4K9)"
-                  class="h-9 min-w-[200px] flex-1 rounded-md border border-slate-700 bg-[#090d16] px-3 font-mono text-sm uppercase tracking-wider text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+                  class="h-10 min-w-0 w-full flex-1 rounded-md border border-slate-700 bg-[#090d16] px-3 font-mono text-sm uppercase tracking-wider text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none sm:h-9"
                 />
                 <button
                   type="submit"
                   [disabled]="joinForm.invalid || gameState.busy()"
-                  class="h-9 rounded-md border border-slate-700 bg-slate-800 px-4 text-xs font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+                  class="h-10 shrink-0 rounded-md border border-slate-700 bg-slate-800 px-4 text-xs font-semibold text-white hover:bg-slate-700 disabled:opacity-50 sm:h-9"
                 >
                   Join Room
                 </button>

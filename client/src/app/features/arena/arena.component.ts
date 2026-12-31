@@ -21,7 +21,7 @@ interface NodeDisplayMeta {
     '(window:keydown)': 'onKeydown($event)',
   },
   template: `
-    <div class="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6 sm:py-5 lg:px-8">
       @if (!gameState.room()) {
         <div class="panel mx-auto max-w-md rounded-lg p-7 text-center space-y-3">
           <h1 class="text-lg font-semibold text-white">No Active Shift</h1>
@@ -70,8 +70,8 @@ interface NodeDisplayMeta {
               </span>
             </div>
 
-            <div class="flex flex-wrap items-center gap-4">
-              <div class="min-w-[170px]">
+            <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto sm:gap-4">
+              <div class="min-w-[140px] flex-1 sm:min-w-[170px] sm:flex-none">
                 <div class="mb-1 flex justify-between text-[11px]">
                   <span class="text-slate-400">Global Integrity</span>
                   <span class="font-mono font-semibold tabular-nums" [class]="integrityTextClass(room.globalIntegrity)">
@@ -196,7 +196,7 @@ interface NodeDisplayMeta {
           </section>
         }
 
-        <section aria-label="Infrastructure Health" class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        <section aria-label="Infrastructure Health" class="grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4">
           @for (node of socNodes; track node.id) {
             @let hp = room.nodeHealth[node.id];
             @let targeted = currentTargetNode() === node.id;
@@ -231,8 +231,8 @@ interface NodeDisplayMeta {
           }
         </section>
 
-        <div class="grid gap-5 lg:grid-cols-12">
-          <main class="space-y-4 lg:col-span-8">
+        <div class="grid gap-4 sm:gap-5 lg:grid-cols-12">
+          <main class="min-w-0 space-y-4 lg:col-span-8">
             @if (gameState.activeWave(); as wave) {
               <section class="panel rounded-lg p-5 space-y-4" aria-live="polite">
                 <div class="flex flex-wrap items-start justify-between gap-3">

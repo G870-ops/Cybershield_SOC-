@@ -16,6 +16,8 @@
   html,
   body {
     min-height: 100%;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
     background-color: var(--bg-canvas);
     background-image:
       radial-gradient(circle at 14% 12%, rgba(56, 189, 248, 0.14), transparent 36%),
@@ -253,12 +255,15 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce), (hover: none) {
   .panel,
   .panel-3d,
   .btn-glow-primary,
   .playbook-btn-3d {
     transition: none;
+  }
+  .panel-3d:hover {
+    transform: none;
   }
   .node-card-targeted {
     animation: none;

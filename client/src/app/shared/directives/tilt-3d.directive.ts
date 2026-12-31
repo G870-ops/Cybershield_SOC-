@@ -14,14 +14,19 @@ export class Tilt3dDirective {
       return false;
     }
     if (typeof window.matchMedia === 'function') {
-      return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        window.matchMedia('(pointer: coarse)').matches
+      ) {
+        return false;
+      }
     }
     return true;
   }
 
   @HostListener('pointermove', ['$event'])
   onPointerMove(event: PointerEvent): void {
-    if (!this.canAnimate()) {
+    if (event.pointerType === 'touch' || !this.canAnimate()) {
       return;
     }
     const element = this.el.nativeElement;

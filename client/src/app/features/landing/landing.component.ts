@@ -11,9 +11,9 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
   selector: 'app-landing',
   imports: [ReactiveFormsModule, RouterLink, Tilt3dDirective],
   template: `
-    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-      <div class="grid gap-10 lg:grid-cols-12 lg:items-start">
-        <section class="space-y-7 lg:col-span-7">
+    <div class="mx-auto max-w-6xl px-3 py-5 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
+      <div class="grid gap-6 sm:gap-10 lg:grid-cols-12 lg:items-start">
+        <section class="min-w-0 space-y-6 lg:col-span-7">
           <div class="space-y-4">
             <h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
               Practical <span class="glow-text-sky text-sky-400">incident response</span> for SOC analysts.
@@ -47,7 +47,8 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
           </div>
 
           <div appTilt3d [tiltIntensity]="4" class="panel panel-3d overflow-hidden rounded-lg">
-            <table class="w-full text-left text-xs">
+            <div class="overflow-x-auto">
+              <table class="min-w-[460px] w-full text-left text-xs">
               <thead class="border-b border-slate-800 bg-[#121927] text-slate-400">
                 <tr>
                   <th class="px-3.5 py-2.5 font-medium">Mode</th>
@@ -76,7 +77,8 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
                   <td class="px-3.5 py-2.5 text-slate-400">Shared defense with live chat</td>
                 </tr>
               </tbody>
-            </table>
+              </table>
+            </div>
           </div>
 
           <div appTilt3d [tiltIntensity]="3" class="panel panel-3d rounded-lg p-4 space-y-3">
@@ -125,7 +127,7 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
           </div>
         </section>
 
-        <section appTilt3d [tiltIntensity]="3" class="panel panel-3d rounded-xl p-6 lg:col-span-5">
+        <section appTilt3d [tiltIntensity]="3" class="panel panel-3d min-w-0 rounded-xl p-4 sm:p-6 lg:col-span-5">
           @if (auth.pendingChallenge(); as challenge) {
             <div class="space-y-4">
               <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-3">
