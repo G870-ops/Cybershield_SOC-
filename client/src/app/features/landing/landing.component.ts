@@ -480,10 +480,10 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
             <button
               type="button"
               (click)="showServerConfig.set(!showServerConfig())"
-              class="flex w-full items-center justify-between text-xs text-slate-500 hover:text-slate-300"
+              class="flex w-full items-center justify-between gap-2 text-xs text-slate-500 hover:text-slate-300"
             >
-              <span class="font-mono">Endpoint: {{ backend.apiBaseUrl() }}</span>
-              <span>{{ showServerConfig() ? 'Hide' : 'Configure' }}</span>
+              <span class="truncate font-mono">API Endpoint</span>
+              <span class="shrink-0">{{ showServerConfig() ? 'Hide' : 'Configure' }}</span>
             </button>
 
             @if (showServerConfig()) {

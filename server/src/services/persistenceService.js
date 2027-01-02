@@ -228,7 +228,9 @@ export async function ensureDemoAnalystUser() {
   const demoUsername = 'demo_soc_analyst';
 
   if (isMongoConnected()) {
-    let user = await User.findOne({ username: demoUsername });
+    let user = await User.findOne({
+      $or: [{ username: demoUsername }, { email: demoEmail }],
+    });
     if (!user) {
       const randomPass = crypto.randomBytes(24).toString('hex');
       user = await User.create({
@@ -247,7 +249,9 @@ export async function ensureDemoAnalystUser() {
   }
 
   const store = await loadDevStore();
-  let found = store.users.find((u) => u.username === demoUsername);
+  let found = store.users.find(
+    (u) => u.username === demoUsername || u.email === demoEmail
+  );
   if (!found) {
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), salt);
