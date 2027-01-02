@@ -72,7 +72,7 @@ const LIVE_ALERT_TEMPLATES = [
   },
   {
     sourceIp: '192.0.2.144',
-    targetUser: 'hr_manager@corp.local',
+    targetUser: 'ops_manager@corp.local',
     targetAsset: 'MAIL-MX',
     attackType: 'Phishing',
     mitreId: 'T1566.001',

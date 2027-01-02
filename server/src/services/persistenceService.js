@@ -225,7 +225,7 @@ export async function authenticateUser({ identifier, password }) {
 
 export async function ensureDemoAnalystUser() {
   const demoEmail = 'demo.analyst@cybershield.soc';
-  const demoUsername = 'demo_hr_analyst';
+  const demoUsername = 'demo_soc_analyst';
 
   if (isMongoConnected()) {
     let user = await User.findOne({ username: demoUsername });

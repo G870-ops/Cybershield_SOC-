@@ -354,7 +354,7 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
                   (click)="triggerDemoLogin()"
                   class="h-9 w-full rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Demo Login (1-Click HR Preview)
+                  Demo Login (1-Click Instant Preview)
                 </button>
               </form>
             } @else if (mode() === 'forgot') {
