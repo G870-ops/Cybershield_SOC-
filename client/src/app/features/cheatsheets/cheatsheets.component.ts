@@ -10,7 +10,7 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
   selector: 'app-cheatsheets',
   imports: [RouterLink, Tilt3dDirective],
   template: `
-    <div class="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl space-y-5 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 class="text-2xl font-bold text-white">SOC Defense Field Manual</h1>
@@ -54,7 +54,7 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
           [value]="searchTerm()"
           (input)="onSearch($event)"
           placeholder="Filter by IOC, header, mitigation..."
-          class="h-8 w-full rounded-md border border-slate-700 bg-[#090d16] px-3 text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none sm:w-64"
+          class="h-9 w-full rounded-md border border-slate-700 bg-[#090d16] px-3 text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none sm:h-8 sm:w-64"
         />
       </div>
 

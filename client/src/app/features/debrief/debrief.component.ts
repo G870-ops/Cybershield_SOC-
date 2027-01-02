@@ -24,7 +24,7 @@ const BADGE_LABELS: Record<string, string> = {
   selector: 'app-debrief',
   imports: [RouterLink, DatePipe, Tilt3dDirective],
   template: `
-    <div class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-6xl space-y-5 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       @if (loading()) {
         <div class="panel rounded-lg p-8 text-center font-mono text-xs text-slate-400">
           Loading incident report...
@@ -107,7 +107,7 @@ const BADGE_LABELS: Record<string, string> = {
             </div>
           }
 
-          <div class="grid gap-3 sm:grid-cols-4">
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div class="rounded-md border border-slate-800 bg-[#090d16] p-3.5">
               <div class="text-xs text-slate-400">Final Integrity</div>
               <div class="mt-0.5 font-mono text-xl font-bold tabular-nums text-white">{{ m.finalIntegrity }}%</div>

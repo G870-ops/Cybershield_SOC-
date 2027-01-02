@@ -12,7 +12,7 @@ type SortMetric = 'xp' | 'accuracy' | 'wins' | 'streak';
   selector: 'app-leaderboard',
   imports: [RouterLink, DatePipe],
   template: `
-    <div class="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl space-y-5 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
       <header class="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 class="text-2xl font-bold text-white">Leaderboard</h1>
@@ -92,7 +92,31 @@ type SortMetric = 'xp' | 'accuracy' | 'wins' | 'streak';
               No matching analyst records found.
             </div>
           } @else {
-            <div class="overflow-x-auto">
+            <div class="divide-y divide-slate-800/80 md:hidden">
+              @for (row of visibleEntries(); track row.id) {
+                <div
+                  class="space-y-2 p-3.5 text-xs"
+                  [class]="row.id === auth.user()?.id ? 'bg-sky-500/10' : ''"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex min-w-0 items-center gap-2">
+                      <span class="font-mono font-bold text-slate-300">#{{ row.rank }}</span>
+                      <div class="min-w-0">
+                        <div class="truncate font-semibold text-white">{{ row.callsign }}</div>
+                        <div class="truncate text-[11px] text-slate-400">&#64;{{ row.username }} &middot; Lvl {{ row.level }}</div>
+                      </div>
+                    </div>
+                    <span class="shrink-0 font-mono font-semibold text-emerald-400">{{ row.xp }} XP</span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 rounded bg-[#090d16] p-2 text-center font-mono text-[11px]">
+                    <div><span class="text-slate-500">Wins:</span> {{ row.missionsWon }}/{{ row.missionsPlayed }}</div>
+                    <div><span class="text-slate-500">Acc:</span> {{ row.bestAccuracy }}%</div>
+                    <div class="text-amber-300">{{ row.bestStreak }}x</div>
+                  </div>
+                </div>
+              }
+            </div>
+            <div class="hidden overflow-x-auto md:block">
               <table class="min-w-full divide-y divide-slate-800 text-left text-xs">
                 <thead class="bg-[#121927] text-slate-400">
                   <tr>
@@ -150,7 +174,33 @@ type SortMetric = 'xp' | 'accuracy' | 'wins' | 'streak';
           } @else if (history().length === 0) {
             <p class="p-6 text-xs text-slate-400">No completed sessions recorded yet.</p>
           } @else {
-            <div class="overflow-x-auto">
+            <div class="divide-y divide-slate-800/80 md:hidden">
+              @for (item of history(); track item.id || item.matchCode) {
+                <div class="flex items-center justify-between gap-3 p-3.5 text-xs">
+                  <div class="min-w-0 space-y-0.5">
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono font-semibold text-white">{{ item.matchCode }}</span>
+                      <span
+                        class="rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase"
+                        [class]="item.outcome === 'victory' ? 'bg-emerald-500/15 text-emerald-300' : item.outcome === 'breached' ? 'bg-rose-500/15 text-rose-300' : 'bg-slate-800 text-slate-300'"
+                      >
+                        {{ item.outcome }}
+                      </span>
+                    </div>
+                    <div class="text-[11px] capitalize text-slate-400">
+                      {{ item.mode }} &middot; {{ item.wavesCleared }}/{{ item.totalWaves }} waves &middot; {{ item.finalIntegrity }}%
+                    </div>
+                  </div>
+                  <a
+                    [routerLink]="['/debrief', item.id || item.matchCode]"
+                    class="shrink-0 rounded border border-slate-700 px-2.5 py-1 font-medium text-sky-400 hover:border-sky-400"
+                  >
+                    Open
+                  </a>
+                </div>
+              }
+            </div>
+            <div class="hidden overflow-x-auto md:block">
               <table class="w-full text-left text-xs">
                 <thead class="border-b border-slate-800 bg-[#121927] text-slate-400">
                   <tr>
