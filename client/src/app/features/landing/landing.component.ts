@@ -347,6 +347,15 @@ import { Tilt3dDirective } from '../../shared/directives/tilt-3d.directive';
                 >
                   {{ auth.loading() ? 'Sending Gmail OTP...' : 'Continue with Gmail OTP' }}
                 </button>
+
+                <button
+                  type="button"
+                  [disabled]="auth.loading()"
+                  (click)="triggerDemoLogin()"
+                  class="h-9 w-full rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Demo Login (1-Click HR Preview)
+                </button>
               </form>
             } @else if (mode() === 'forgot') {
               <form [formGroup]="forgotForm" (ngSubmit)="submitForgot()" class="space-y-4">
@@ -594,6 +603,14 @@ export class LandingComponent implements OnDestroy {
     if (ok) {
       this.otpForm.reset({ otp: '' });
       this.startOtpTimers();
+    }
+  }
+
+  async triggerDemoLogin(): Promise<void> {
+    const ok = await this.auth.demoLogin();
+    if (ok) {
+      this.gameState.init();
+      await this.router.navigate(['/soc-console']);
     }
   }
 

@@ -18,6 +18,13 @@ export const routes: Routes = [
     title: 'Workspace — CyberShield SOC',
   },
   {
+    path: 'soc-console',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/soc-console/soc-console.component').then((m) => m.SocConsoleComponent),
+    title: 'SOC Console — CyberShield SOC',
+  },
+  {
     path: 'arena',
     canActivate: [authGuard],
     loadComponent: () =>

@@ -10,6 +10,7 @@ import cheatsheetsRoutes from './routes/cheatsheets.routes.js';
 import healthRoutes from './routes/health.routes.js';
 import leaderboardRoutes from './routes/leaderboard.routes.js';
 import matchesRoutes from './routes/matches.routes.js';
+import socRoutes from './routes/soc.routes.js';
 
 export function createApp({ beforeRoutes } = {}) {
   const app = express();
@@ -43,6 +44,7 @@ export function createApp({ beforeRoutes } = {}) {
   app.use('/api/health', healthRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/matches', matchesRoutes);
+  app.use('/api/soc', socRoutes);
   app.use('/api/leaderboard', leaderboardRoutes);
   app.use('/api/cheatsheets', cheatsheetsRoutes);
 

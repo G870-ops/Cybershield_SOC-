@@ -223,6 +223,59 @@ export async function authenticateUser({ identifier, password }) {
   return formatLocalUser(found);
 }
 
+export async function ensureDemoAnalystUser() {
+  const demoEmail = 'demo.analyst@cybershield.soc';
+  const demoUsername = 'demo_hr_analyst';
+
+  if (isMongoConnected()) {
+    let user = await User.findOne({ username: demoUsername });
+    if (!user) {
+      const randomPass = crypto.randomBytes(24).toString('hex');
+      user = await User.create({
+        username: demoUsername,
+        email: demoEmail,
+        passwordHash: randomPass,
+        callsign: 'Demo Analyst',
+        avatarCode: 'CYBER_SENTINEL',
+        role: 'analyst',
+      });
+    } else {
+      user.lastActiveAt = new Date();
+      await user.save();
+    }
+    return user;
+  }
+
+  const store = await loadDevStore();
+  let found = store.users.find((u) => u.username === demoUsername);
+  if (!found) {
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), salt);
+    const now = new Date().toISOString();
+    const { level, rankTitle } = calculateRankFromXp(0);
+    found = {
+      _id: crypto.randomBytes(12).toString('hex'),
+      username: demoUsername,
+      email: demoEmail,
+      passwordHash,
+      callsign: 'Demo Analyst',
+      avatarCode: 'CYBER_SENTINEL',
+      role: 'analyst',
+      xp: 0,
+      level,
+      rankTitle,
+      stats: createEmptyStats(),
+      badges: [],
+      lastActiveAt: now,
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.users.push(found);
+    await saveDevStore();
+  }
+  return formatLocalUser(found);
+}
+
 export async function findUserById(userId) {
   if (!userId) {
     return null;

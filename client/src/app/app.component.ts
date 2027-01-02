@@ -34,6 +34,13 @@ import { SoundService } from './core/services/sound.service';
                 >
                   Workspace
                 </a>
+                <a
+                  routerLink="/soc-console"
+                  routerLinkActive="bg-slate-800 text-white"
+                  class="rounded-md px-3 py-1.5 text-xs font-medium text-sky-300 transition hover:text-white"
+                >
+                  SOC Console
+                </a>
                 @if (gameState.room()) {
                   <a
                     routerLink="/arena"
@@ -122,6 +129,13 @@ import { SoundService } from './core/services/sound.service';
                 class="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-slate-400"
               >
                 Workspace
+              </a>
+              <a
+                routerLink="/soc-console"
+                routerLinkActive="bg-slate-800 text-white"
+                class="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-sky-300"
+              >
+                SOC Console
               </a>
               @if (gameState.room()) {
                 <a

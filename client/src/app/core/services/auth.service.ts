@@ -97,6 +97,28 @@ export class AuthService {
     }
   }
 
+  async demoLogin(): Promise<boolean> {
+    this.loadingSignal.set(true);
+    this.clearMessages();
+
+    try {
+      const response = await firstValueFrom(
+        this.http.post<ApiEnvelope<AuthResponseData>>(
+          `${this.backend.apiBaseUrl()}/auth/demo-login`,
+          {}
+        )
+      );
+      this.pendingChallengeSignal.set(null);
+      this.persistSession(response.data.token, response.data.user);
+      return true;
+    } catch (err) {
+      this.errorSignal.set(this.extractErrorMessage(err, 'Demo login unavailable'));
+      return false;
+    } finally {
+      this.loadingSignal.set(false);
+    }
+  }
+
   async verifyOtp(otp: string): Promise<boolean> {
     const challenge = this.pendingChallengeSignal();
     if (!challenge) {

@@ -12,6 +12,7 @@ import {
 } from '../services/otpService.js';
 import {
   changeUserPassword,
+  ensureDemoAnalystUser,
   updateUserProfile,
 } from '../services/persistenceService.js';
 
@@ -41,6 +42,19 @@ router.post('/login', authLimiter, async (req, res) => {
   res.json({
     success: true,
     data: challenge,
+  });
+});
+
+router.post('/demo-login', authLimiter, async (_req, res) => {
+  const user = await ensureDemoAnalystUser();
+  const token = signAccessToken(user);
+
+  res.json({
+    success: true,
+    data: {
+      token,
+      user: user.toAuthProfile(),
+    },
   });
 });
 
